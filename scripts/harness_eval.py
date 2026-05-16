@@ -222,7 +222,11 @@ class HarnessEval:
 
         all_files = []
         for f in self.project_dir.rglob("CLAUDE.md"):
-            if not any(p in _NOISE for p in f.parts):
+            try:
+                rel_parts = f.relative_to(self.project_dir).parts
+            except ValueError:
+                continue
+            if not any(p in _NOISE for p in rel_parts):
                 all_files.append(f)
 
         if not all_files:
