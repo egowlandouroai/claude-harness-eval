@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.8", "3.9", "3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Verify zero-dependency constraint
+        run: |
+          # Ensure the script imports only stdlib modules
+          python3 -c "
+          import ast, sys
+          with open('scripts/harness_eval.py') as f:
+              tree = ast.parse(f.read())
+          stdlib = {
+              'argparse', 'json', 'os', 're', 'subprocess', 'sys',
+              'dataclasses', 'datetime', 'pathlib', 'typing', '__future__',
+          }
+          for node in ast.walk(tree):
+              if isinstance(node, (ast.Import, ast.ImportFrom)):
+                  names = [a.name for a in node.names] if isinstance(node, ast.Import) \
+                          else [node.module] if node.module else []
+                  for name in names:
+                      top = name.split('.')[0] if name else ''
+                      if top and top not in stdlib:
+                          print(f'Non-stdlib import found: {name}', file=sys.stderr)
+                          sys.exit(1)
+          print('Zero-dependency check passed.')
+          "
+
+      - name: Syntax check
+        run: python3 -m py_compile scripts/harness_eval.py
+
+      - name: Run harness-eval on itself (JSON mode)
+        run: |
+          mkdir -p ~/.claude/skills
+          cp -r . ~/.claude/skills/harness-eval
+          python3 scripts/harness_eval.py --json --dir . | python3 -m json.tool > /dev/null
+          echo "JSON output is valid."
+
+      - name: Run harness-eval on itself (terminal mode, no color)
+        env:
+          NO_COLOR: "1"
+        run: python3 scripts/harness_eval.py --dir . --verbose
+
+      - name: Run single-check mode
+        env:
+          NO_COLOR: "1"
+        run: |
+          for check in settings claude_md skills memory hygiene mcp git_drift; do
+            python3 scripts/harness_eval.py --check "$check" --dir . && echo "✓ $check"
+          done
+
+      - name: Test --report flag
+        env:
+          NO_COLOR: "1"
+        run: |
+          python3 scripts/harness_eval.py --report /tmp/HARNESS_REPORT.md --dir .
+          test -f /tmp/HARNESS_REPORT.md && echo "Report generated successfully."
+
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: harness-report-py${{ matrix.python-version }}
+          path: /tmp/HARNESS_REPORT.md

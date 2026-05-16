@@ -1,0 +1,32 @@
+
+  ╭──────────────────────────────────────────────────────────────╮
+  │  ⚙  HARNESS EVAL  ·  Claude Code Health Check  v1.0.0          │
+  ╰──────────────────────────────────────────────────────────────╯
+
+  Project: /home/ouro/ouroai
+
+  ✓ Settings & Hooks        Clean
+  ✓ CLAUDE.md               Clean
+  ✓ Skills                  Clean
+  ✓ Memory                  Clean
+  ⚠ Project Hygiene         2 warnings
+  ✓ MCP Config              Clean
+  ✓ Git Drift               Clean
+
+  ──────────────────────────────────────────────────────────────
+  Health Score: 90/100  [██████████████████████░░]  Grade: A
+  ──────────────────────────────────────────────────────────────
+
+  WARNINGS
+  ⚠ Untitled file: artifacts/structured/research/brief_05_untitled-topic_20260312_160404.json
+     Fix: Name the file or delete it
+  ⚠ Temp directory accumulation: .tmp/ (42 files)
+     Large temp dirs slow down file searches and waste disk space
+     Fix: Review and clean .tmp/
+     $ rm -rf "/home/ouro/ouroai/.tmp"
+
+  ─────────────────────────────────────────────────────────────
+  --fix     auto-apply safe fixes
+  --report  save a shareable markdown report
+  --json    machine-readable JSON output
+
